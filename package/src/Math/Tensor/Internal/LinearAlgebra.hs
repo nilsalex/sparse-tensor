@@ -174,21 +174,24 @@ backwardFF' m n i j mat
                     backwardFF' m n (i-1) (pj-1) mat
   where
     reduce pv pj r = do
-                      Just pr <- findRowPivot m n r pj mat
-                      -- prv <- readMatrix mat r pr
-                      pjv <- readMatrix mat r pj
-                      if pjv == 0
-                        then return ()
-                        else
-                         let op1 = SCAL pv (Row r) (FromCol pr)
-                             op2 = AXPY (-pjv) i r (FromCol pj)
-                         in do
-                             rowOper op1 mat
-                             rowOper op2 mat
-                             g <- foldM (\acc c -> fmap (fromIntegral . gcd acc . fromIntegral) $ readMatrix mat r c) 0 [pr .. n-1]
-                             if g == 0
-                               then return()
-                               else mapM_ (\c -> modifyMatrix mat r c (`quot` g)) [pr .. n-1]
+                      mpr <- findRowPivot m n r pj mat
+                      case mpr of
+                        Nothing -> return ()
+                        Just pr -> do
+                          -- prv <- readMatrix mat r pr
+                          pjv <- readMatrix mat r pj
+                          if pjv == 0
+                            then return ()
+                            else
+                             let op1 = SCAL pv (Row r) (FromCol pr)
+                                 op2 = AXPY (-pjv) i r (FromCol pj)
+                             in do
+                                 rowOper op1 mat
+                                 rowOper op2 mat
+                                 g <- foldM (\acc c -> fmap (fromIntegral . gcd acc . fromIntegral) $ readMatrix mat r c) 0 [pr .. n-1]
+                                 if g == 0
+                                   then return()
+                                   else mapM_ (\c -> modifyMatrix mat r c (`quot` g)) [pr .. n-1]
 
 gaussianFF' :: Int -> Int -> Int -> Int -> STMatrix s Z -> ST s ()
 gaussianFF' m n i j mat = do
